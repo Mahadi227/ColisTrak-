@@ -1,0 +1,427 @@
+/* ColisTrak Driver — Today's route */
+
+.drv-body-route-today {
+    --drv-rt-card: color-mix(in srgb, var(--ct-surface-solid) 92%, transparent);
+    --drv-rt-row: color-mix(in srgb, var(--ct-input-bg) 88%, var(--ct-surface-solid));
+}
+
+html[data-theme="light"] .drv-body-route-today {
+    --drv-rt-card: var(--ct-surface-solid);
+    --drv-rt-row: #f8fafc;
+}
+
+.drv-body-route-today .drv-main {
+    gap: 14px;
+    padding-bottom: 28px;
+}
+
+.drv-route-today-main {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.drv-route-today-lead {
+    margin: 2px 0 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--ct-text-muted);
+}
+
+.drv-body-route-today .drv-card {
+    background: var(--drv-rt-card);
+    border: 1px solid var(--ct-border);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--ct-bg) 38%, transparent);
+}
+
+/* Hero */
+.drv-route-today-hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 14px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+}
+
+.drv-route-today-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ct-primary), #14b8a6);
+}
+
+.drv-route-today-ring {
+    position: relative;
+    width: 56px;
+    height: 56px;
+}
+
+.drv-route-today-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.drv-route-today-ring-bg {
+    fill: none;
+    stroke: var(--ct-border-strong);
+    stroke-width: 3;
+}
+
+.drv-route-today-ring-fill {
+    fill: none;
+    stroke: var(--ct-success);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.drv-route-today-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+.drv-route-today-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.drv-route-today-ref {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.drv-route-today-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.drv-route-today-badge.is-scheduled {
+    background: color-mix(in srgb, #6366f1 14%, transparent);
+    color: #6366f1;
+}
+
+.drv-route-today-badge.is-in-progress {
+    background: color-mix(in srgb, var(--ct-success) 14%, transparent);
+    color: var(--ct-success);
+}
+
+.drv-route-today-route {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.drv-route-today-point strong {
+    display: block;
+    font-size: 0.88rem;
+    line-height: 1.35;
+}
+
+.drv-route-today-point-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ct-text-soft);
+    margin-bottom: 2px;
+}
+
+.drv-route-today-point.is-dest .drv-route-today-point-label {
+    color: #14b8a6;
+}
+
+.drv-route-today-meta {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--ct-text-muted);
+}
+
+/* Stats */
+.drv-route-today-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.drv-route-today-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 10px;
+    border-radius: 12px;
+    text-align: center;
+    background: var(--drv-rt-card);
+    border: 1px solid var(--ct-border);
+}
+
+.drv-route-today-stat.is-warning {
+    border-color: color-mix(in srgb, var(--ct-warning) 28%, var(--ct-border));
+}
+
+.drv-route-today-stat span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ct-text-soft);
+}
+
+.drv-route-today-stat strong {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+/* Actions */
+.drv-route-today-actions {
+    padding: 14px;
+}
+
+.drv-route-today-action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.drv-route-today-action-grid .drv-btn {
+    min-height: 44px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+/* Filters */
+.drv-route-today-filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.drv-route-today-filter {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--ct-border);
+    background: var(--drv-rt-row);
+    color: var(--ct-text-muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.drv-route-today-filter.is-active {
+    color: #fff;
+    background: var(--ct-primary);
+    border-color: var(--ct-primary);
+}
+
+/* Stops */
+.drv-route-today-stops-card {
+    padding: 16px;
+}
+
+.drv-route-today-section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.drv-route-today-section-head i {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ct-primary);
+    background: color-mix(in srgb, var(--ct-primary) 12%, transparent);
+}
+
+.drv-route-today-section-head h2 {
+    margin: 0;
+    flex: 1;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.drv-route-today-count {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--drv-rt-row);
+    border: 1px solid var(--ct-border);
+    color: var(--ct-text-muted);
+}
+
+.drv-route-today-stops {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.drv-route-today-stop {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--ct-border);
+    background: var(--drv-rt-row);
+}
+
+.drv-route-today-stop.is-done {
+    opacity: 0.72;
+}
+
+.drv-route-today-stop-marker {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fff;
+    background: var(--ct-primary);
+    flex-shrink: 0;
+}
+
+.drv-route-today-stop.is-done .drv-route-today-stop-marker {
+    background: var(--ct-success);
+}
+
+.drv-route-today-stop-body {
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+
+.drv-route-today-stop-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.drv-route-today-stop-top strong {
+    font-size: 0.82rem;
+    font-family: ui-monospace, monospace;
+}
+
+.drv-route-today-stop-badge {
+    font-size: 0.6rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ct-text-soft) 12%, transparent);
+    color: var(--ct-text-muted);
+    flex-shrink: 0;
+}
+
+.drv-route-today-stop.is-pending .drv-route-today-stop-badge {
+    background: color-mix(in srgb, var(--ct-primary) 12%, transparent);
+    color: var(--ct-primary);
+}
+
+.drv-route-today-stop.is-done .drv-route-today-stop-badge {
+    background: color-mix(in srgb, var(--ct-success) 12%, transparent);
+    color: var(--ct-success);
+}
+
+.drv-route-today-stop-name {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.drv-route-today-stop-address {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--ct-text-muted);
+    line-height: 1.4;
+}
+
+.drv-route-today-stop-call {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ct-border);
+    background: var(--drv-rt-card);
+    color: var(--ct-success);
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.drv-route-today-empty-stops,
+.drv-route-today-empty-filter {
+    margin: 0;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ct-text-muted);
+    padding: 12px 0;
+}
+
+/* Empty mission */
+.drv-route-today-empty {
+    text-align: center;
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.drv-route-today-empty i {
+    font-size: 2.4rem;
+    color: var(--ct-text-soft);
+}
+
+.drv-route-today-empty p {
+    margin: 0;
+    color: var(--ct-text-muted);
+    font-size: 0.9rem;
+    max-width: 30ch;
+}
+
+@media (max-width: 400px) {
+    .drv-route-today-stats,
+    .drv-route-today-action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .drv-route-today-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .drv-route-today-ring {
+        justify-self: start;
+    }
+}

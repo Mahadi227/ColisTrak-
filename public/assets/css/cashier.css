@@ -1,0 +1,105 @@
+/* Cashier Portal */
+:root {
+  --cashier-accent: #b45309;
+  --cashier-accent-soft: rgba(180, 83, 9, 0.12);
+  --cashier-ok: #15803d;
+  --cashier-surface: var(--ct-surface, #fff);
+  --cashier-border: var(--ct-border, #e2e8f0);
+  --cashier-text: var(--ct-text, #0f172a);
+  --cashier-muted: var(--ct-muted, #64748b);
+}
+
+.cashier-body { margin: 0; font-family: 'Outfit', system-ui, sans-serif; background: #fafaf9; color: var(--cashier-text); }
+.cashier-app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.cashier-top {
+  display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem;
+  background: var(--cashier-surface); border-bottom: 1px solid var(--cashier-border); position: sticky; top: 0; z-index: 50;
+}
+.cashier-brand { display: flex; align-items: center; gap: 0.6rem; min-width: 160px; }
+.cashier-mark { width: 36px; height: 36px; border-radius: 8px; background: var(--cashier-accent-soft); color: var(--cashier-accent); display: grid; place-items: center; }
+.cashier-quick-nav { display: flex; gap: 0.25rem; flex: 1; overflow-x: auto; }
+.cashier-quick-link { display: flex; flex-direction: column; align-items: center; padding: 0.35rem 0.6rem; border-radius: 8px; text-decoration: none; color: var(--cashier-muted); font-size: 0.68rem; }
+.cashier-quick-link.is-active, .cashier-quick-link:hover { background: var(--cashier-accent-soft); color: var(--cashier-accent); }
+.cashier-user { display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--cashier-muted); }
+
+.cashier-wrap { display: flex; flex: 1; }
+.cashier-sidebar { width: 220px; border-right: 1px solid var(--cashier-border); background: var(--cashier-surface); padding: 0.5rem; }
+.cashier-nav { display: flex; flex-direction: column; gap: 2px; }
+.cashier-nav-link { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border-radius: 6px; text-decoration: none; color: var(--cashier-muted); font-size: 0.8rem; }
+.cashier-nav-link.is-active { background: var(--cashier-accent); color: #fff; }
+.cashier-nav-link kbd { margin-left: auto; font-size: 0.6rem; opacity: 0.7; }
+.cashier-policy { font-size: 0.68rem; color: var(--cashier-muted); padding: 0.75rem 0.5rem; border-top: 1px solid var(--cashier-border); margin-top: 0.5rem; }
+
+.cashier-main { flex: 1; padding: 0; min-width: 0; }
+.cashier-page { padding: 1rem 1.25rem 2rem; max-width: 900px; }
+.cashier-page-head h1 { margin: 0; font-size: 1.35rem; }
+.cashier-page-head p { margin: 0.25rem 0 0; color: var(--cashier-muted); font-size: 0.85rem; }
+.cashier-page-head--split { display: flex; justify-content: space-between; align-items: flex-start; }
+
+.cashier-kpi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+.cashier-kpi { background: var(--cashier-surface); border: 1px solid var(--cashier-border); border-radius: 10px; padding: 0.75rem; text-align: center; }
+.cashier-kpi i { color: var(--cashier-accent); }
+.cashier-kpi strong { display: block; font-size: 1.2rem; margin: 0.2rem 0; }
+.cashier-kpi span { font-size: 0.72rem; color: var(--cashier-muted); }
+
+.cashier-alert { padding: 0.65rem 0.85rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem; }
+.cashier-alert.is-open { background: #ecfdf5; border: 1px solid #86efac; }
+.cashier-alert.is-warn { background: #fffbeb; border: 1px solid #fcd34d; }
+
+.cashier-actions h2 { font-size: 0.9rem; }
+.cashier-action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.5rem; }
+.cashier-action { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 1rem; border: 1px solid var(--cashier-border); border-radius: 10px; text-decoration: none; color: var(--cashier-text); font-size: 0.8rem; background: var(--cashier-surface); }
+.cashier-action.is-primary { background: var(--cashier-accent); color: #fff; border-color: var(--cashier-accent); }
+
+.cashier-card { background: var(--cashier-surface); border: 1px solid var(--cashier-border); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+.cashier-toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+
+.cashier-input, .cashier-select { padding: 0.5rem 0.75rem; border: 1px solid var(--cashier-border); border-radius: 8px; font-family: inherit; background: var(--cashier-surface); color: var(--cashier-text); }
+.cashier-input-lg, .cashier-select-lg { padding: 0.65rem; font-size: 1rem; width: 100%; }
+.cashier-input-xl { font-size: 1.2rem; padding: 0.75rem; width: 100%; font-family: 'IBM Plex Mono', monospace; }
+
+.cashier-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.85rem; border: 1px solid var(--cashier-border); border-radius: 8px; background: var(--cashier-surface); cursor: pointer; font-family: inherit; text-decoration: none; color: var(--cashier-text); font-size: 0.85rem; }
+.cashier-btn--primary { background: var(--cashier-accent); border-color: var(--cashier-accent); color: #fff; }
+.cashier-btn--xl { width: 100%; justify-content: center; padding: 0.85rem; font-size: 1rem; }
+
+.cashier-form-row { margin-bottom: 0.65rem; }
+.cashier-form-row label { display: block; font-size: 0.75rem; color: var(--cashier-muted); margin-bottom: 0.2rem; }
+.cashier-form-row input, .cashier-form-row select, .cashier-form-row textarea { width: 100%; padding: 0.55rem; border: 1px solid var(--cashier-border); border-radius: 6px; font-family: inherit; background: var(--cashier-surface); }
+.cashier-form-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+
+.cashier-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.cashier-table th, .cashier-table td { padding: 0.55rem; border-bottom: 1px solid var(--cashier-border); text-align: left; }
+.cashier-table-wrap { overflow-x: auto; background: var(--cashier-surface); border: 1px solid var(--cashier-border); border-radius: 10px; }
+
+.cashier-success { background: #ecfdf5; border: 1px solid #86efac; border-radius: 12px; padding: 1.25rem; margin-top: 1rem; }
+.cashier-mono { font-family: 'IBM Plex Mono', monospace; font-size: 1.1rem; }
+.cashier-muted { color: var(--cashier-muted); }
+
+.cashier-receipt-doc, .cashier-invoice-doc { background: #fff; color: #000; border: 1px solid #ccc; padding: 1.5rem; max-width: 400px; margin: 1rem auto; }
+.cashier-receipt-header { display: flex; justify-content: space-between; border-bottom: 1px solid #ddd; padding-bottom: 0.5rem; margin-bottom: 0.75rem; }
+.cashier-dl dt { font-size: 0.75rem; color: #666; margin-top: 0.5rem; }
+.cashier-dl dd { margin: 0; font-weight: 600; }
+
+.cashier-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.cashier-list .cashier-card { margin: 0; }
+.cashier-method-list { list-style: none; padding: 0; margin: 0; }
+.cashier-method-list li { display: flex; justify-content: space-between; padding: 0.4rem 0; border-bottom: 1px solid var(--cashier-border); font-size: 0.85rem; }
+
+.cashier-dialog { border: none; border-radius: 12px; padding: 0; max-width: 440px; width: 92%; }
+.cashier-dialog .cashier-form { padding: 1.25rem; }
+.cashier-notif-list { list-style: none; padding: 0; margin: 0; }
+.cashier-notif-list li { padding: 0.6rem 0; border-bottom: 1px solid var(--cashier-border); font-size: 0.85rem; }
+.cashier-notif-list li.is-unread { font-weight: 600; }
+
+.cashier-comm-links { display: flex; gap: 0.5rem; justify-content: center; padding: 2rem; flex-wrap: wrap; }
+.cashier-toast { position: fixed; bottom: 1rem; right: 1rem; padding: 0.75rem 1rem; background: #0f172a; color: #fff; border-radius: 8px; z-index: 200; }
+.cashier-toast.is-ok { background: var(--cashier-ok); }
+
+.cashier-report-row { display: flex; justify-content: space-between; padding: 0.4rem 0; font-size: 0.85rem; }
+
+@media (max-width: 800px) { .cashier-sidebar { display: none; } }
+@media print {
+  .cashier-top, .cashier-sidebar, .cashier-toolbar, .cashier-btn { display: none !important; }
+  .cashier-receipt-doc, .cashier-invoice-doc { border: none; margin: 0; max-width: none; }
+}

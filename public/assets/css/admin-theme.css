@@ -1,0 +1,49 @@
+/**
+ * ColisTrak Admin — Operations Console theme bridge
+ * Distinct from generic SaaS purple/glass dashboards
+ */
+
+html[data-theme="dark"],
+html:not([data-theme]) {
+    --bg-color: var(--ops-bg);
+    --surface-color: var(--ops-surface);
+    --surface-hover: var(--ops-surface-2);
+    --primary: var(--ops-accent);
+    --primary-glow: rgba(232, 163, 23, 0.25);
+    --secondary: var(--ops-teal);
+    --accent: var(--ops-danger);
+    --success: var(--ops-success);
+    --warning: var(--ops-warning);
+    --text-main: var(--ops-text);
+    --text-muted: var(--ops-muted);
+    --border: var(--ops-border);
+    --glass-blur: none;
+    --ct-sidebar-bg: var(--ops-sidebar);
+    --ct-bg: var(--ops-bg);
+    --ct-surface: var(--ops-surface);
+    --ct-text: var(--ops-text);
+    --ct-text-muted: var(--ops-muted);
+    --ct-border: var(--ops-border);
+}
+
+html[data-theme="light"] {
+    --bg-color: var(--ops-bg);
+    --surface-color: var(--ops-surface);
+    --surface-hover: var(--ops-surface-2);
+    --primary: var(--ops-accent);
+    --primary-glow: rgba(180, 120, 0, 0.15);
+    --secondary: var(--ops-teal);
+    --accent: var(--ops-danger);
+    --success: var(--ops-success);
+    --warning: var(--ops-warning);
+    --text-main: var(--ops-text);
+    --text-muted: var(--ops-muted);
+    --border: var(--ops-border);
+    --glass-blur: none;
+    --ct-sidebar-bg: var(--ops-sidebar);
+    --ct-bg: var(--ops-bg);
+    --ct-surface: var(--ops-surface);
+    --ct-text: var(--ops-text);
+    --ct-text-muted: var(--ops-muted);
+    --ct-border: var(--ops-border);
+}

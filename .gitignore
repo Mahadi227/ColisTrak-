@@ -1,0 +1,14 @@
+/vendor/
+/.env
+composer.phar
+composer-setup.php
+/storage/logs/*.log
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+/storage/exports/*
+!/storage/exports/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+.phpunit.result.cache
