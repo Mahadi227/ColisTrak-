@@ -3,19 +3,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
+require_once __DIR__ . '/admin_auth.php';
 
-function admin_locale(): string
-{
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-    $locale = $_GET['lang'] ?? $_SESSION['locale'] ?? 'fr';
-    if (!in_array($locale, ['fr', 'en'], true)) {
-        $locale = 'fr';
-    }
-    $_SESSION['locale'] = $locale;
-    return $locale;
-}
+$WEB_SECURITY = ['auth' => true, 'admin' => true, 'no_cache' => true];
+require_once dirname(__DIR__) . '/_security_bootstrap.php';
 
 /** @return array<string, array<string, string>> */
 function admin_translations(): array
@@ -1944,70 +1936,6 @@ function admin_agency_types(): array
     return ['hub', 'branch', 'partner'];
 }
 
-function admin_can_manage_agencies(): bool
-{
-    $role = $_SESSION['role'] ?? '';
-    return in_array($role, ['super_admin', 'admin'], true);
-}
-
-function admin_can_manage_users(): bool
-{
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    if (!class_exists('Auth', false)) {
-        require_once __DIR__ . '/../../app/Core/Auth.php';
-    }
-
-    return (new Auth())->hasPermission('manage_users');
-}
-
-function admin_can_manage_warehouses(): bool
-{
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin', 'magasinier'], true)) {
-        return true;
-    }
-
-    if (!class_exists('Auth', false)) {
-        require_once __DIR__ . '/../../app/Core/Auth.php';
-    }
-
-    return (new Auth())->hasPermission('manage_warehouses');
-}
-
-function admin_can_manage_settings(): bool
-{
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    if (!class_exists('Auth', false)) {
-        require_once __DIR__ . '/../../app/Core/Auth.php';
-    }
-
-    return (new Auth())->hasPermission('manage_settings');
-}
-
-function admin_can_view_logs(): bool
-{
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    if (!class_exists('Auth', false)) {
-        require_once __DIR__ . '/../../app/Core/Auth.php';
-    }
-
-    return (new Auth())->hasPermission('manage_settings')
-        || (new Auth())->hasPermission('view_reports');
-}
-
-/** @return list<string> */
 function admin_user_statuses(): array
 {
     return ['active', 'inactive', 'suspended'];
@@ -2132,23 +2060,6 @@ function admin_agencies_for_map(PDO $db, string $locale): array
     }
 
     return $agencies;
-}
-
-/** @return array{clause: string, params: array<int, mixed>, agency_id: ?int} */
-function admin_agency_scope(): array
-{
-    $role = $_SESSION['role'] ?? '';
-    $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : null;
-
-    if (in_array($role, ['super_admin', 'admin'], true) || !$agencyId) {
-        return ['clause' => '', 'params' => [], 'agency_id' => null];
-    }
-
-    return [
-        'clause' => ' AND (origin_agency_id = ? OR destination_agency_id = ? OR current_agency_id = ?)',
-        'params' => [$agencyId, $agencyId, $agencyId],
-        'agency_id' => $agencyId,
-    ];
 }
 
 function admin_status_label(string $status, string $locale): string
@@ -2622,6 +2533,7 @@ function admin_render_head(string $title, string $locale, int $depth = 0): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2631,6 +2543,7 @@ function admin_render_head(string $title, string $locale, int $depth = 0): void
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset_url('css/app.css')) ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset_url('css/admin-theme.css')) ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(admin_asset_url('css/admin.css')) ?>">
+    <?php colistrak_csrf_script(Auth::url('assets/')); ?>
     <?php
 }
 
@@ -2819,9 +2732,8 @@ function admin_render_command_bar(string $userName, string $locale, ?string $age
     $showCommWidget = false;
     $commHubUrl = '';
     $commApiUrl = '';
-    if (!empty($_SESSION['user_id']) && class_exists('Auth')) {
-        $authBar = new Auth();
-        if ($authBar->hasPermission('comm.access')) {
+    if (!empty($_SESSION['user_id'])) {
+        if (admin_authorization()->communication()->canAccess()) {
             $showCommWidget = true;
             $commHubUrl = Auth::url('communication/dashboard.php');
             $commApiUrl = Auth::url('api/v1/comm.php');

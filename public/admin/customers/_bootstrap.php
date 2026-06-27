@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 3) . '/app/Core/Auth.php';
-require_once dirname(__DIR__, 2) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/_bootstrap.php';
 require_once dirname(__DIR__, 3) . '/app/Services/CustomerSchema.php';
 require_once dirname(__DIR__, 3) . '/app/Services/CustomerService.php';
 
@@ -13,9 +12,6 @@ require_once dirname(__DIR__, 3) . '/app/Services/CustomerService.php';
  */
 function customers_page_init(array $extraLabelKeys = []): array
 {
-    $auth = new Auth();
-    $auth->requireLogin();
-
     $locale = admin_locale();
     $userName = $_SESSION['name'] ?? 'User';
     $agencyName = null;

@@ -15,14 +15,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+$API_SECURITY = ['auth' => true, 'rate_limit' => 'api', 'csrf' => true];
+require_once __DIR__ . '/_api_bootstrap.php';
+
 function directions_json(int $status, array $data): void
 {
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
-
-Auth::requireLogin();
 
 $waypoints = [];
 

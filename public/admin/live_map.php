@@ -2,27 +2,16 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/../../app/Services/MapTilerService.php';
 
 use App\Services\MapTilerService;
 
-$auth = new Auth();
-$auth->requireLogin();
-
-$locale = admin_locale();
-$scope = admin_agency_scope();
-
-$userName = $_SESSION['name'] ?? 'User';
-$agencyName = null;
-
-if ($scope['agency_id']) {
-    $db = Database::connect();
-    $stmtAg = $db->prepare('SELECT name FROM agencies WHERE id = ? LIMIT 1');
-    $stmtAg->execute([$scope['agency_id']]);
-    $agencyName = $stmtAg->fetchColumn() ?: null;
-}
+$ctx = admin_page_init();
+$locale = $ctx['locale'];
+$scope = $ctx['scope'];
+$userName = $ctx['userName'];
+$agencyName = $ctx['agencyName'];
 
 $db = Database::connect();
 $mapAgencies = admin_agencies_for_map($db, $locale);

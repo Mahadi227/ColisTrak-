@@ -33,6 +33,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+$API_SECURITY = ['auth' => true, 'portal' => 'driver', 'rate_limit' => 'api'];
+require_once __DIR__ . '/_api_bootstrap.php';
+
 function driver_portal_json(int $status, array $data): void
 {
     http_response_code($status);
@@ -42,11 +45,6 @@ function driver_portal_json(int $status, array $data): void
 
 function driver_portal_require_driver(): int
 {
-    Auth::requireLogin();
-    $role = $_SESSION['role_slug'] ?? $_SESSION['role'] ?? '';
-    if (!DriverPortalService::isDriverRole($role)) {
-        driver_portal_json(403, ['success' => false, 'error' => 'Forbidden — driver access only']);
-    }
     return (int) $_SESSION['user_id'];
 }
 

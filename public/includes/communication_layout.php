@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/app/Services/Communication/CommSchema.php';
 require_once dirname(__DIR__, 2) . '/app/Services/Communication/CommPermission.php';
 require_once dirname(__DIR__, 2) . '/app/Services/Communication/CommAnalyticsService.php';
 require_once dirname(__DIR__) . '/includes/theme.php';
+require_once dirname(__DIR__) . '/includes/security_helpers.php';
 
 use App\Services\Communication\CommAnalyticsService;
 use App\Services\Communication\CommPermission;
@@ -25,18 +26,15 @@ function comm_locale(): string
 /** @return array<string, mixed> */
 function comm_page_init(): array
 {
-    Auth::requireLogin();
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'communication', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
+
     $db = Database::connect();
     CommSchema::ensureTables($db);
 
     $userId = (int) ($_SESSION['user_id'] ?? 0);
     $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');
     $locale = comm_locale();
-
-    if (!CommPermission::canAccess($db, $userId, $roleSlug)) {
-        http_response_code(403);
-        die('403 Forbidden — Communication access required.');
-    }
 
     return [
         'db' => $db,
@@ -107,6 +105,21 @@ function comm_translations(): array
             'comm_unread' => 'Non lus',
             'comm_active_threads' => 'Conversations actives',
             'comm_notifications' => 'Notifications',
+            'comm_dash_lead' => 'Vue d\'ensemble de votre activité communication',
+            'comm_dash_refresh' => 'Actualiser',
+            'comm_dash_updated' => 'Mis à jour à',
+            'comm_dash_quick_actions' => 'Actions rapides',
+            'comm_dash_view_all' => 'Tout voir',
+            'comm_dash_recent_calls' => 'Appels récents',
+            'comm_dash_dispatch_pending' => 'Dispatch non lus',
+            'comm_no_notifications' => 'Aucune notification',
+            'comm_no_calls' => 'Aucun appel récent',
+            'comm_notif_new_message' => 'Nouveau message',
+            'comm_notif_incoming_call' => 'Appel entrant',
+            'comm_notif_missed_call' => 'Appel manqué',
+            'comm_notif_voice_note' => 'Message vocal',
+            'comm_notif_video_invite' => 'Invitation visio',
+            'comm_notif_mention' => 'Mention',
             'comm_call_incoming' => 'Appel entrant',
             'comm_call_active' => 'En communication',
             'comm_call_answer' => 'Répondre',
@@ -195,6 +208,21 @@ function comm_translations(): array
             'comm_unread' => 'Unread',
             'comm_active_threads' => 'Active conversations',
             'comm_notifications' => 'Notifications',
+            'comm_dash_lead' => 'Overview of your communication activity',
+            'comm_dash_refresh' => 'Refresh',
+            'comm_dash_updated' => 'Updated at',
+            'comm_dash_quick_actions' => 'Quick actions',
+            'comm_dash_view_all' => 'View all',
+            'comm_dash_recent_calls' => 'Recent calls',
+            'comm_dash_dispatch_pending' => 'Unread dispatch',
+            'comm_no_notifications' => 'No notifications',
+            'comm_no_calls' => 'No recent calls',
+            'comm_notif_new_message' => 'New message',
+            'comm_notif_incoming_call' => 'Incoming call',
+            'comm_notif_missed_call' => 'Missed call',
+            'comm_notif_voice_note' => 'Voice note',
+            'comm_notif_video_invite' => 'Video invite',
+            'comm_notif_mention' => 'Mention',
             'comm_call_incoming' => 'Incoming call',
             'comm_call_active' => 'On call',
             'comm_call_answer' => 'Answer',
@@ -257,6 +285,7 @@ function comm_render_head(string $title, array $ctx, array $extraCss = []): void
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak UCC</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -408,6 +437,7 @@ function comm_render_shell_end(array $ctx, array $scripts = []): void
     ?>
     </div>
 </div>
+<?php colistrak_csrf_script($assets); ?>
 <script src="<?= htmlspecialchars($assets) ?>js/communication/core.js"></script>
 <script src="<?= htmlspecialchars($assets) ?>js/communication/webrtc.js"></script>
 <script src="<?= htmlspecialchars($assets) ?>js/communication/call-ui.js"></script>

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
 require_once __DIR__ . '/../../app/Services/AdminSchema.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -14,7 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+$API_SECURITY = ['auth' => true, 'rate_limit' => 'api', 'csrf' => true];
+require_once __DIR__ . '/_api_bootstrap.php';
 
 $db = Database::connect();
 $method = $_SERVER['REQUEST_METHOD'];

@@ -2,29 +2,19 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/_bootstrap.php';
 
-$auth = new Auth();
-$auth->requireLogin();
+$ctx = admin_page_init();
 
-if (!admin_can_manage_users()) {
+if (!$ctx['canManageUsers']) {
     header('Location: ' . Auth::url('admin/dashboard.php'));
     exit;
 }
 
-$locale = admin_locale();
-$scope = admin_agency_scope();
-
-$userName = $_SESSION['name'] ?? 'User';
-$agencyName = null;
-
-if ($scope['agency_id']) {
-    $db = Database::connect();
-    $stmtAg = $db->prepare('SELECT name FROM agencies WHERE id = ? LIMIT 1');
-    $stmtAg->execute([$scope['agency_id']]);
-    $agencyName = $stmtAg->fetchColumn() ?: null;
-}
+$locale = $ctx['locale'];
+$scope = $ctx['scope'];
+$userName = $ctx['userName'];
+$agencyName = $ctx['agencyName'];
 
 $statusLabels = [];
 foreach (admin_user_statuses() as $status) {

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
 require_once __DIR__ . '/../../app/Services/WarehouseProvisioner.php';
+require_once __DIR__ . '/../includes/admin_auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, OPTIONS');
@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+$API_SECURITY = ['auth' => true, 'admin' => true, 'rate_limit' => 'api', 'csrf' => true];
+require_once __DIR__ . '/_api_bootstrap.php';
 
 $db = Database::connect();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -30,27 +31,17 @@ function wms_api_json(int $status, array $data): void
 
 function wms_api_can_manage(): bool
 {
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin', 'magasinier'], true)) {
-        return true;
-    }
-
-    return (new Auth())->hasPermission('manage_warehouses');
+    return admin_can_manage_warehouses();
 }
 
 /** @return array{clause: string, params: array<int, mixed>} */
 function wms_api_agency_scope(): array
 {
-    $role = $_SESSION['role'] ?? '';
-    $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : null;
-
-    if (in_array($role, ['super_admin', 'admin'], true) || !$agencyId) {
-        return ['clause' => '', 'params' => []];
-    }
+    $scope = admin_agency_scope();
 
     return [
-        'clause' => ' AND (a.id = ? OR a.parent_agency_id = ?)',
-        'params' => [$agencyId, $agencyId],
+        'clause' => $scope['clause'],
+        'params' => $scope['params'],
     ];
 }
 

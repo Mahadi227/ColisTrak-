@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/Core/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Services/AgentPortalService.php';
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
 
 use App\Services\AgentPortalService;
 
@@ -157,16 +158,13 @@ function agent_t(string $key, string $locale): string
 /** @return array<string, mixed> */
 function agent_page_init(): array
 {
-    Auth::requireLogin();
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'agent', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
+
     $db = Database::connect();
     $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');
     $locale = agent_locale();
     $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : 0;
-
-    if (!AgentPortalService::canAccessPortal($roleSlug)) {
-        http_response_code(403);
-        die(agent_t('access_denied', $locale));
-    }
 
     if ($agencyId <= 0) {
         http_response_code(403);
@@ -238,6 +236,7 @@ function agent_render_head(string $title, array $ctx, array $extraCss = []): voi
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak Agent</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -327,6 +326,7 @@ window.__AGENT__ = <?= json_encode([
     ],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
+<?php colistrak_csrf_script($assets); ?>
 <script src="<?= htmlspecialchars($assets) ?>js/agent-core.js"></script>
 <?php foreach ($scripts as $script):
     $src = (str_starts_with($script, 'http://') || str_starts_with($script, 'https://'))

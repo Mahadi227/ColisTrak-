@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+require_once __DIR__ . '/_admin_guard.php';
 
 $db = Database::connect();
 

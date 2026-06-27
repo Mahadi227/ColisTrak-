@@ -4,20 +4,25 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../app/Services/VehicleLocationService.php';
+require_once __DIR__ . '/../../app/Core/JwtAuth.php';
 
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
+use App\Core\JwtAuth;
+
+$autoload = __DIR__ . '/../../vendor/autoload.php';
+if (is_file($autoload)) {
+    require_once $autoload;
+    Dotenv\Dotenv::createImmutable(__DIR__ . '/../..')->safeLoad();
+}
+
+header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key');
+header('Access-Control-Allow-Credentials: true');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
-
-$headers = getallheaders();
-$apiKey = $headers['X-API-Key'] ?? $headers['x-api-key'] ?? '';
-define('MOBILE_APP_API_KEY', 'colistrak_mobile_secure_key_2026');
 
 function gps_json(int $status, array $data): void
 {
@@ -26,8 +31,44 @@ function gps_json(int $status, array $data): void
     exit;
 }
 
-if ($apiKey !== MOBILE_APP_API_KEY) {
-    gps_json(401, ['success' => false, 'error' => 'Unauthorized: Invalid or missing API Key']);
+function gps_headers(): array
+{
+    return function_exists('getallheaders') ? getallheaders() : [];
+}
+
+function gps_resolve_api_key(): string
+{
+    return trim((string) ($_ENV['GPS_API_KEY'] ?? getenv('GPS_API_KEY') ?: ''));
+}
+
+/** @return array{mode: string, driver_id: ?int} */
+function gps_resolve_auth(): array
+{
+    $headers = gps_headers();
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+
+    if (preg_match('/Bearer\s+(\S+)/i', $authHeader, $m)) {
+        $payload = JwtAuth::decode($m[1]);
+        if ($payload && ($payload['type'] ?? 'access') === 'access' && !empty($payload['sub'])) {
+            $role = (string) ($payload['role'] ?? '');
+            if (in_array($role, ['chauffeur', 'driver'], true)) {
+                return ['mode' => 'jwt', 'driver_id' => (int) $payload['sub']];
+            }
+        }
+    }
+
+    $apiKey = (string) ($headers['X-API-Key'] ?? $headers['x-api-key'] ?? '');
+    $expectedKey = gps_resolve_api_key();
+    if ($expectedKey !== '' && hash_equals($expectedKey, $apiKey)) {
+        return ['mode' => 'api_key', 'driver_id' => null];
+    }
+
+    return ['mode' => 'none', 'driver_id' => null];
+}
+
+$auth = gps_resolve_auth();
+if ($auth['mode'] === 'none') {
+    gps_json(401, ['success' => false, 'error' => 'Unauthorized: valid driver JWT or X-API-Key required']);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -52,6 +93,10 @@ $accuracy = isset($input['accuracy']) ? filter_var($input['accuracy'], FILTER_VA
 
 if ($vehicleId === false || $driverId === false) {
     gps_json(400, ['success' => false, 'error' => 'vehicle_id and driver_id must be integers']);
+}
+
+if ($auth['mode'] === 'jwt' && $auth['driver_id'] !== null && (int) $driverId !== $auth['driver_id']) {
+    gps_json(403, ['success' => false, 'error' => 'Driver ID does not match authenticated token']);
 }
 
 try {

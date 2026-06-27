@@ -12,15 +12,8 @@ require_once dirname(__DIR__) . '/includes/driver_layout.php';
  */
 function driver_page_init(): array
 {
-    $auth = new Auth();
-    $auth->requireLogin();
-
-    $role = $_SESSION['role_slug'] ?? $_SESSION['role'] ?? '';
-    $driverRoles = ['chauffeur', 'driver'];
-    if (!in_array($role, $driverRoles, true)) {
-        header('Location: ' . Auth::url('admin/dashboard.php'));
-        exit;
-    }
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'driver', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
 
     $locale = driver_locale();
     $driverId = (int) ($_SESSION['user_id'] ?? 0);

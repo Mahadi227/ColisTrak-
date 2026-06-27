@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/Core/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Services/WarehousePortalService.php';
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
 
 use App\Services\WarehousePortalService;
 
@@ -147,17 +148,14 @@ function warehouse_t(string $key, string $locale): string
 /** @return array<string, mixed> */
 function warehouse_page_init(): array
 {
-    Auth::requireLogin();
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'warehouse', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
+
     $db = Database::connect();
     WarehousePortalService::ensureTables($db);
     $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');
     $locale = warehouse_locale();
     $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : 0;
-
-    if (!WarehousePortalService::canAccessPortal($roleSlug)) {
-        http_response_code(403);
-        die(warehouse_t('access_denied', $locale));
-    }
 
     if ($agencyId <= 0) {
         http_response_code(403);
@@ -224,6 +222,7 @@ function warehouse_render_head(string $title, array $ctx, array $extraCss = []):
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak Warehouse</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -315,6 +314,7 @@ window.__WH__ = <?= json_encode([
     ],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
+<?php colistrak_csrf_script($assets); ?>
 <script src="<?= htmlspecialchars($assets) ?>js/warehouse-core.js"></script>
 <?php foreach ($scripts as $script):
     $src = (str_starts_with($script, 'http://') || str_starts_with($script, 'https://'))

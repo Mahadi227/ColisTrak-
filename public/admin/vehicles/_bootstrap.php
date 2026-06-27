@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 3) . '/app/Core/Auth.php';
-require_once dirname(__DIR__, 2) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/_bootstrap.php';
 require_once dirname(__DIR__, 3) . '/app/Services/VehicleSchema.php';
 
 /**
@@ -12,9 +11,6 @@ require_once dirname(__DIR__, 3) . '/app/Services/VehicleSchema.php';
  */
 function vehicles_page_init(array $extraLabelKeys = []): array
 {
-    $auth = new Auth();
-    $auth->requireLogin();
-
     $locale = admin_locale();
     $scope = admin_agency_scope();
     $userName = $_SESSION['name'] ?? 'User';

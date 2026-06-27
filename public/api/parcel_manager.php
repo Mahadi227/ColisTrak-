@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+require_once __DIR__ . '/_admin_guard.php';
 
 $db = Database::connect();
 $customerService = new CustomerService();
@@ -33,8 +33,12 @@ function parcel_api_agency_scope(): array
     $role = $_SESSION['role'] ?? '';
     $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : null;
 
-    if (in_array($role, ['super_admin', 'admin'], true) || !$agencyId) {
+    if (in_array($role, ['super_admin', 'admin'], true)) {
         return ['clause' => '', 'params' => []];
+    }
+
+    if (!$agencyId) {
+        return ['clause' => ' AND 1=0', 'params' => []];
     }
 
     return [

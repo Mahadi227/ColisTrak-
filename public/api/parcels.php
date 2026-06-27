@@ -1,19 +1,24 @@
 <?php
 // C:\xampp\htdocs\dashboard\workstation\ColisTrak\public\api\parcels.php
+// DEPRECATED: Use api/parcel_manager.php — session auth required.
 
+require_once __DIR__ . '/../../bootstrap/autoload.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../app/Core/Auth.php';
 
-// Set headers for RESTful JSON API
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Configure properly in production
+use App\Security\SecurityGate;
+
+header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Access-Control-Allow-Credentials: true');
 
-// Handle CORS preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
+
+SecurityGate::requireAdminPortalApi();
 
 $db = Database::connect();
 $method = $_SERVER['REQUEST_METHOD'];

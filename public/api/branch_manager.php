@@ -16,7 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+$API_SECURITY = ['auth' => true, 'portal' => 'branch', 'rate_limit' => 'api'];
+require_once __DIR__ . '/_api_bootstrap.php';
 
 $db = Database::connect();
 $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');

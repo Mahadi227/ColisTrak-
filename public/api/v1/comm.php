@@ -55,6 +55,9 @@ if ($action === 'media' && $method === 'GET') {
     if ($ctx === null) {
         comm_api_json(401, ['success' => false, 'error' => 'unauthorized']);
     }
+    if (!CommPermission::canAccess($db, $ctx['user_id'], $ctx['role_slug'])) {
+        comm_api_json(403, ['success' => false, 'error' => 'forbidden']);
+    }
     $messageId = (int) ($_GET['id'] ?? 0);
     $meta = MessageService::getMessageForMedia($db, $messageId, $ctx['user_id'], $ctx['role_slug']);
     if (!$meta || empty($meta['media_path'])) {
@@ -75,6 +78,9 @@ if ($action === 'recording_media' && $method === 'GET') {
     $ctx = comm_api_authenticate($db);
     if ($ctx === null) {
         comm_api_json(401, ['success' => false, 'error' => 'unauthorized']);
+    }
+    if (!CommPermission::canAccess($db, $ctx['user_id'], $ctx['role_slug'])) {
+        comm_api_json(403, ['success' => false, 'error' => 'forbidden']);
     }
     $recordingId = (int) ($_GET['id'] ?? 0);
     $meta = RecordingService::getForMedia($db, $recordingId, $ctx['user_id'], $ctx['role_slug']);

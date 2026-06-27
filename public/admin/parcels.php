@@ -2,24 +2,14 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/_bootstrap.php';
 
-$auth = new Auth();
-$auth->requireLogin();
-
-$locale = admin_locale();
+$ctx = admin_page_init();
+$locale = $ctx['locale'];
+$scope = $ctx['scope'];
+$userName = $ctx['userName'];
+$agencyName = $ctx['agencyName'];
 $db = Database::connect();
-$scope = admin_agency_scope();
-
-$userName = $_SESSION['name'] ?? 'User';
-$agencyName = null;
-
-if ($scope['agency_id']) {
-    $stmtAg = $db->prepare('SELECT name FROM agencies WHERE id = ? LIMIT 1');
-    $stmtAg->execute([$scope['agency_id']]);
-    $agencyName = $stmtAg->fetchColumn() ?: null;
-}
 
 $agencies = $db->query('SELECT id, name FROM agencies ORDER BY name')->fetchAll() ?: [];
 $customersEnabled = admin_customers_enabled($db);

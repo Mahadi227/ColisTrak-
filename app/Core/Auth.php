@@ -1,20 +1,24 @@
 <?php
-// C:\xampp\htdocs\dashboard\workstation\ColisTrak\app\Core\Auth.php
 
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../bootstrap/autoload.php';
 require_once __DIR__ . '/../../config/database.php';
+
+use App\Auth\AuthenticatedUser;
+use App\Authorization\AuthorizationService;
+use App\Http\ErrorRenderer;
+use App\Security\CsrfTokenManager;
+use App\Security\RateLimiter;
+use App\Security\SecurityEventLogger;
+use App\Session\SessionManager;
+use App\Session\SessionValidator;
 
 class Auth {
     private $db;
 
     public function __construct() {
-        // Start secure session if not already started
-        if (session_status() === PHP_SESSION_NONE) {
-            ini_set('session.cookie_httponly', 1);
-            ini_set('session.use_only_cookies', 1);
-            // In production, ensure this is uncommented if using HTTPS
-            // ini_set('session.cookie_secure', 1); 
-            session_start();
-        }
+        SessionManager::start();
         $this->db = Database::connect();
     }
 
@@ -22,7 +26,6 @@ class Auth {
      * Register a new user
      */
     public function register($firstName, $lastName, $email, $password, $roleName = 'client') {
-        // Fetch role ID to prevent SQL injection and ensure role exists
         $stmt = $this->db->prepare("SELECT id FROM roles WHERE name = :name");
         $stmt->execute(['name' => $roleName]);
         $role = $stmt->fetch();
@@ -31,17 +34,14 @@ class Auth {
             return ['success' => false, 'message' => 'Invalid role specified.'];
         }
         
-        // Check if email already exists
         $stmt = $this->db->prepare("SELECT id FROM users WHERE email = :email");
         $stmt->execute(['email' => $email]);
         if ($stmt->fetch()) {
             return ['success' => false, 'message' => 'Email already registered.'];
         }
 
-        // Secure Password Hashing using Argon2 (or default to bcrypt)
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-        // Insert new user using prepared statements
         $stmt = $this->db->prepare("
             INSERT INTO users (role_id, first_name, last_name, email, password_hash) 
             VALUES (:role_id, :first_name, :last_name, :email, :password_hash)
@@ -81,30 +81,33 @@ class Auth {
         $stmt->execute(['email' => $email]);
         $user = $stmt->fetch();
 
-        // Verify password against stored hash
         if ($user && password_verify($password, $user['password_hash'])) {
-            $this->resetLoginAttempts();
-            
-            // Critical Security: Prevent Session Hijacking Fixation
-            session_regenerate_id(true);
+            $this->resetLoginAttempts($email);
 
-            // Store minimal needed data in session
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['role_id'] = $user['role_id'];
-            $_SESSION['role'] = $user['role_name'];
-            $_SESSION['role_slug'] = $user['role_name'];
-            $_SESSION['name'] = $user['first_name'] . ' ' . $user['last_name'];
-            $_SESSION['agency_id'] = $user['agency_id'];
-            $_SESSION['locale'] = $user['locale'] ?? 'fr';
-            
-            // Update last login timestamp
+            SessionManager::regenerate(true);
+
+            $authenticated = AuthenticatedUser::fromDatabaseRow($user);
+            foreach ($authenticated->toSessionPayload() as $key => $value) {
+                $_SESSION[$key] = $value;
+            }
+
+            SessionManager::initSecurityMeta();
+
             $updateStmt = $this->db->prepare("UPDATE users SET last_login_at = NOW() WHERE id = :id");
             $updateStmt->execute(['id' => $user['id']]);
+
+            SecurityEventLogger::log($this->db, 'auth.login.success', (int) $user['id'], [
+                'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+            ]);
 
             return ['success' => true, 'role' => $user['role_name']];
         }
 
         $this->recordFailedLoginAttempt();
+
+        SecurityEventLogger::log($this->db, 'auth.login.failed', null, [
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+        ], $email);
 
         return [
             'success' => false,
@@ -115,53 +118,43 @@ class Auth {
 
     public static function csrfToken(): string
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf_token'];
+        return CsrfTokenManager::token();
     }
 
     public static function validateCsrf(?string $token): bool
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        return isset($_SESSION['csrf_token'])
-            && is_string($token)
-            && hash_equals($_SESSION['csrf_token'], $token);
+        return CsrfTokenManager::validate($token);
     }
 
     private function isLoginRateLimited(): bool
     {
-        $attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'first_at' => time()];
-        if (time() - (int) $attempts['first_at'] > 900) {
-            $this->resetLoginAttempts();
-            return false;
-        }
-        return (int) $attempts['count'] >= 5;
+        $ip = RateLimiter::clientIp();
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $emailKey = $email !== '' ? hash('sha256', $email) : 'unknown';
+
+        return RateLimiter::tooManyAttempts("login:ip:{$ip}", 20, 900)
+            || RateLimiter::tooManyAttempts("login:email:{$emailKey}", 5, 900);
     }
 
     private function recordFailedLoginAttempt(): void
     {
-        $attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'first_at' => time()];
-        if (time() - (int) $attempts['first_at'] > 900) {
-            $attempts = ['count' => 0, 'first_at' => time()];
+        $ip = RateLimiter::clientIp();
+        RateLimiter::increment("login:ip:{$ip}", 900);
+
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        if ($email !== '') {
+            RateLimiter::increment('login:email:' . hash('sha256', $email), 900);
         }
-        $attempts['count'] = (int) $attempts['count'] + 1;
-        $_SESSION['login_attempts'] = $attempts;
     }
 
-    private function resetLoginAttempts(): void
+    private function resetLoginAttempts(?string $email = null): void
     {
-        $_SESSION['login_attempts'] = ['count' => 0, 'first_at' => time()];
+        RateLimiter::clear('login:ip:' . RateLimiter::clientIp());
+        if ($email !== null && $email !== '') {
+            RateLimiter::clear('login:email:' . hash('sha256', strtolower(trim($email))));
+        }
     }
 
-    /**
-     * Public web root URL (respects APP_URL or auto-detects from request).
-     */
     public static function baseUrl(): string
     {
         static $base = null;
@@ -206,46 +199,60 @@ class Auth {
         return self::baseUrl() . '/' . ltrim($path, '/');
     }
 
-    /**
-     * Terminate the session
-     */
     public function logout() {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+        SessionManager::start();
+
+        $userId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+
+        if ($userId) {
+            SecurityEventLogger::log($this->db, 'auth.logout', $userId, [
+                'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+            ]);
         }
-        
-        // Unset all session variables
-        $_SESSION = [];
-        
-        // Destroy the session
-        session_destroy();
-        
-        // Destroy the session cookie
-        if (ini_get("session.use_cookies")) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000,
-                $params["path"], $params["domain"],
-                $params["secure"], $params["httponly"]
-            );
-        }
+
+        SessionManager::destroy();
+        SessionManager::sendNoCacheHeaders();
     }
 
-    /**
-     * Middleware check: Require user to be logged in
-     */
     public static function requireLogin() {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+        SessionManager::start();
+
+        $expiredReason = SessionValidator::validate();
+        if ($expiredReason !== null && isset($_SESSION['user_id'])) {
+            $userId = (int) $_SESSION['user_id'];
+            try {
+                $db = Database::connect();
+                SecurityEventLogger::log($db, 'auth.session.expired', $userId, [
+                    'reason' => $expiredReason,
+                ]);
+            } catch (\Throwable) {
+            }
+
+            SessionManager::destroy();
+
+            if (self::wantsJsonResponse()) {
+                ErrorRenderer::render(419, 'Session expired.');
+            }
+
+            ErrorRenderer::render(419, 'Your session has expired. Please sign in again.', self::url('login.php?reason=session_expired'));
         }
+
         if (!isset($_SESSION['user_id'])) {
+            if (self::wantsJsonResponse()) {
+                ErrorRenderer::render(401, 'Authentication required.');
+            }
             header('Location: ' . self::url('login.php'));
             exit;
         }
+
+        SessionManager::touch();
     }
 
-    /**
-     * Role-based Redirection
-     */
+    private static function wantsJsonResponse(): bool
+    {
+        return \App\Security\SecurityGate::wantsJsonResponse();
+    }
+
     public static function redirectByRole() {
         $role = $_SESSION['role_slug'] ?? $_SESSION['role'] ?? null;
         if (!$role) {
@@ -317,33 +324,50 @@ class Auth {
         exit;
     }
 
-    /**
-     * RBAC: Check if the logged-in user has a specific permission
-     */
     public function hasPermission($permissionName) {
-        if (!isset($_SESSION['role_id'])) return false;
-        
-        // Super admin override
-        if (isset($_SESSION['role']) && $_SESSION['role'] === 'super_admin') return true;
+        if (!isset($_SESSION['user_id'])) {
+            return false;
+        }
 
-        $stmt = $this->db->prepare("
-            SELECT 1 FROM role_permissions rp
-            JOIN permissions p ON rp.permission_id = p.id
-            WHERE rp.role_id = :role_id AND p.name = :perm_name
-        ");
-        $stmt->execute(['role_id' => $_SESSION['role_id'], 'perm_name' => $permissionName]);
-        
-        return (bool) $stmt->fetch();
+        $user = AuthenticatedUser::fromSession($_SESSION);
+        if ($user === null) {
+            return false;
+        }
+
+        return (new AuthorizationService($this->db))->hasPermission($user, $permissionName);
     }
 
-    /**
-     * Middleware: Require specific permission to access route
-     */
     public function requirePermission($permissionName) {
         self::requireLogin();
-        if (!$this->hasPermission($permissionName)) {
-            http_response_code(403);
-            die("403 Forbidden: You do not have the required permission ({$permissionName}) to access this resource.");
+
+        try {
+            $user = AuthenticatedUser::fromSession($_SESSION);
+            if ($user === null) {
+                throw new \App\Authorization\Exceptions\UnauthorizedException();
+            }
+
+            $authz = new AuthorizationService($this->db);
+            if (!$authz->hasPermission($user, $permissionName)) {
+                throw new \App\Authorization\Exceptions\ForbiddenException(
+                    "Missing permission: {$permissionName}",
+                    $permissionName
+                );
+            }
+        } catch (\App\Authorization\Exceptions\UnauthorizedException) {
+            if (self::wantsJsonResponse()) {
+                ErrorRenderer::render(401, 'Authentication required.');
+            }
+            header('Location: ' . self::url('login.php'));
+            exit;
+        } catch (\App\Authorization\Exceptions\ForbiddenException $e) {
+            try {
+                SecurityEventLogger::log($this->db, 'auth.permission.denied', (int) $_SESSION['user_id'], [
+                    'permission' => $permissionName,
+                ]);
+            } catch (\Throwable) {
+            }
+
+            ErrorRenderer::render(403, $e->getMessage());
         }
     }
 }

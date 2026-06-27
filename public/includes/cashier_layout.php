@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/Core/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Services/CashierPortalService.php';
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
 
 use App\Services\CashierPortalService;
 
@@ -141,18 +142,15 @@ function cashier_t(string $key, string $locale): string
 /** @return array<string, mixed> */
 function cashier_page_init(): array
 {
-    Auth::requireLogin();
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'cashier', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
+
     $db = Database::connect();
     CashierPortalService::ensureTables($db);
 
     $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');
     $locale = cashier_locale();
     $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : 0;
-
-    if (!CashierPortalService::canAccessPortal($roleSlug)) {
-        http_response_code(403);
-        die(cashier_t('access_denied', $locale));
-    }
 
     if ($agencyId <= 0) {
         http_response_code(403);
@@ -217,6 +215,7 @@ function cashier_render_head(string $title, array $ctx, array $extraCss = []): v
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak Cashier</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -298,6 +297,7 @@ window.__CASHIER__ = <?= json_encode([
     ],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
+<?php colistrak_csrf_script($assets); ?>
 <script src="<?= htmlspecialchars($assets) ?>js/cashier-core.js"></script>
 <?php foreach ($scripts as $script):
     $src = (str_starts_with($script, 'http://') || str_starts_with($script, 'https://'))

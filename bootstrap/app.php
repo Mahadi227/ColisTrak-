@@ -34,4 +34,11 @@ $config = [
 
 date_default_timezone_set($config['app']['timezone']);
 
+$jwtSecret = $config['auth']['jwt_secret'] ?? '';
+$insecureSecrets = ['insecure-dev-secret', 'change-me-to-a-random-64-character-secret-key', ''];
+if (($config['app']['env'] ?? 'local') === 'production' && in_array($jwtSecret, $insecureSecrets, true)) {
+    http_response_code(500);
+    exit('ColisTrak: JWT_SECRET must be set to a strong random value in production.');
+}
+
 return new App\Core\Application($config);

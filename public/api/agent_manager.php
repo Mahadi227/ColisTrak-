@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../app/Core/Auth.php';
 require_once __DIR__ . '/../../app/Services/AgentPortalService.php';
 require_once __DIR__ . '/../../app/Services/CustomerService.php';
 
+use App\Authorization\AuthorizationService;
 use App\Services\AgentPortalService;
 
 header('Content-Type: application/json; charset=utf-8');
@@ -17,7 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+$API_SECURITY = ['auth' => true, 'portal' => 'agent', 'rate_limit' => 'api'];
+require_once __DIR__ . '/_api_bootstrap.php';
 
 $db = Database::connect();
 $customerService = new CustomerService();
@@ -51,12 +53,7 @@ function agent_api_require_access(): int
 
 function agent_api_can_create(): bool
 {
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    return (new Auth())->hasPermission('create_parcel');
+    return AuthorizationService::make()->can('create_parcel');
 }
 
 function agent_api_has_column(PDO $db, string $column): bool
@@ -317,7 +314,7 @@ try {
 
     if ($method === 'PUT') {
         if ($action === 'update_status') {
-            if (!(new Auth())->hasPermission('update_parcel_status')) {
+            if (!AuthorizationService::make()->can('update_parcel_status')) {
                 agent_api_json(403, ['success' => false, 'error' => 'Permission denied']);
             }
             $parcelId = (int) ($input['id'] ?? 0);

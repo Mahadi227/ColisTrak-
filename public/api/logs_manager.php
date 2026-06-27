@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
 require_once __DIR__ . '/../../app/Services/AdminSchema.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/admin_auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
@@ -15,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+require_once __DIR__ . '/_admin_guard.php';
 
 if (!admin_can_view_logs()) {
     logs_api_json(403, ['success' => false, 'error' => 'Insufficient permissions']);

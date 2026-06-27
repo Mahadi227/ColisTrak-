@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 3) . '/app/Core/Auth.php';
-require_once dirname(__DIR__, 2) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/_bootstrap.php';
 
 /**
  * @param list<string> $extraLabelKeys
@@ -11,20 +10,8 @@ require_once dirname(__DIR__, 2) . '/includes/admin_layout.php';
  */
 function agencies_page_init(array $extraLabelKeys = []): array
 {
-    $auth = new Auth();
-    $auth->requireLogin();
-
-    $locale = admin_locale();
-    $scope = admin_agency_scope();
-    $userName = $_SESSION['name'] ?? 'User';
-    $agencyName = null;
-
-    if ($scope['agency_id']) {
-        $db = Database::connect();
-        $stmtAg = $db->prepare('SELECT name FROM agencies WHERE id = ? LIMIT 1');
-        $stmtAg->execute([$scope['agency_id']]);
-        $agencyName = $stmtAg->fetchColumn() ?: null;
-    }
+    $base = admin_page_init();
+    $locale = $base['locale'];
 
     $labelKeys = array_unique(array_merge([
         'agencies_loading', 'agencies_empty', 'agencies_refresh', 'agencies_error',
@@ -52,8 +39,8 @@ function agencies_page_init(array $extraLabelKeys = []): array
 
     return [
         'locale' => $locale,
-        'userName' => $userName,
-        'agencyName' => $agencyName,
+        'userName' => $base['userName'],
+        'agencyName' => $base['agencyName'],
         'canManage' => admin_can_manage_agencies(),
         'labels' => $labels,
         'agencyTypeLabels' => $agencyTypeLabels,

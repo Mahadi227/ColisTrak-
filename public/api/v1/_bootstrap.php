@@ -23,6 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+$API_SECURITY = ['auth' => false, 'rate_limit' => 'api', 'csrf' => false];
+require_once __DIR__ . '/../_api_bootstrap.php';
+
 function comm_api_json(int $status, array $data): void
 {
     http_response_code($status);

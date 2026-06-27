@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/Core/Auth.php';
 require_once __DIR__ . '/../../app/Services/CashierPortalService.php';
 
+use App\Authorization\AuthorizationService;
 use App\Services\CashierPortalService;
 
 header('Content-Type: application/json; charset=utf-8');
@@ -16,7 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+$API_SECURITY = ['auth' => true, 'portal' => 'cashier', 'rate_limit' => 'api'];
+require_once __DIR__ . '/_api_bootstrap.php';
 
 $db = Database::connect();
 CashierPortalService::ensureTables($db);
@@ -51,12 +53,7 @@ function cashier_api_require_access(): array
 
 function cashier_api_can_receive(): bool
 {
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    return (new Auth())->hasPermission('receive_payment');
+    return AuthorizationService::make()->cashier()->canReceivePayment();
 }
 
 try {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/Core/Auth.php';
 require_once dirname(__DIR__, 2) . '/app/Services/BranchPortalService.php';
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
 
 use App\Services\BranchPortalService;
 
@@ -187,16 +188,13 @@ function branch_t(string $key, string $locale): string
 /** @return array<string, mixed> */
 function branch_page_init(): array
 {
-    Auth::requireLogin();
+    $WEB_SECURITY = ['auth' => true, 'portal' => 'branch', 'no_cache' => true];
+    require_once dirname(__DIR__) . '/_security_bootstrap.php';
+
     $db = Database::connect();
     $roleSlug = (string) ($_SESSION['role_slug'] ?? $_SESSION['role'] ?? '');
     $locale = branch_locale();
     $agencyId = isset($_SESSION['agency_id']) ? (int) $_SESSION['agency_id'] : 0;
-
-    if (!BranchPortalService::canAccessPortal($roleSlug)) {
-        http_response_code(403);
-        die(branch_t('access_denied', $locale));
-    }
 
     if ($agencyId <= 0) {
         http_response_code(403);
@@ -263,6 +261,7 @@ function branch_render_head(string $title, array $ctx, array $extraCss = []): vo
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — ColisTrak</title>
     <?php colistrak_theme_inline_script(); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -350,6 +349,7 @@ window.__BRANCH__ = <?= json_encode([
     ],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
+<?php colistrak_csrf_script($assets); ?>
 <script src="<?= htmlspecialchars($assets) ?>js/branch-core.js"></script>
 <?php foreach ($scripts as $script):
     $src = (str_starts_with($script, 'http://') || str_starts_with($script, 'https://'))

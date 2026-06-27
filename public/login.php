@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../app/Core/Auth.php';
+require_once __DIR__ . '/../bootstrap/autoload.php';
+
+use App\Security\SecurityKernel;
+
 require_once __DIR__ . '/includes/theme.php';
+
+SecurityKernel::guest(['rate_limit' => 'login', 'csrf' => true]);
 
 $auth = new Auth();
 

@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../app/Core/Auth.php';
-require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/_bootstrap.php';
 
 /**
  * @param list<string> $labelKeys
@@ -11,9 +10,6 @@ require_once __DIR__ . '/../includes/admin_layout.php';
  */
 function admin_account_page_init(array $labelKeys = [], ?callable $accessCheck = null): array
 {
-    $auth = new Auth();
-    $auth->requireLogin();
-
     if ($accessCheck !== null && !$accessCheck()) {
         header('Location: ' . Auth::url('admin/profile.php'));
         exit;

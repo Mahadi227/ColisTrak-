@@ -26,7 +26,8 @@ final class AgentPortalService
             return null;
         }
 
-        $stmt = $db->prepare('SELECT * FROM agencies WHERE id = ? AND is_active = 1 LIMIT 1');
+        $activeClause = self::hasColumn($db, 'agencies', 'is_active') ? ' AND is_active = 1' : '';
+        $stmt = $db->prepare('SELECT * FROM agencies WHERE id = ?' . $activeClause . ' LIMIT 1');
         $stmt->execute([$agencyId]);
         $agency = $stmt->fetch(\PDO::FETCH_ASSOC);
 
@@ -86,10 +87,11 @@ final class AgentPortalService
     /** @return list<array<string, mixed>> */
     public static function listDestinationAgencies(\PDO $db, int $originAgencyId): array
     {
+        $activeClause = self::hasColumn($db, 'agencies', 'is_active') ? 'is_active = 1 AND ' : '';
         $stmt = $db->prepare('
             SELECT id, name, code, city, type
             FROM agencies
-            WHERE is_active = 1 AND id != ?
+            WHERE ' . $activeClause . 'id != ?
             ORDER BY type, name
             LIMIT 200
         ');

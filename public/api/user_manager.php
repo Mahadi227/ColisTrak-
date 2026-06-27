@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/Core/Auth.php';
+require_once __DIR__ . '/../includes/admin_auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
@@ -13,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-Auth::requireLogin();
+require_once __DIR__ . '/_admin_guard.php';
 
 if (!user_api_can_manage()) {
     user_api_json(403, ['success' => false, 'error' => 'Insufficient permissions']);
@@ -33,12 +34,7 @@ function user_api_json(int $status, array $data): void
 
 function user_api_can_manage(): bool
 {
-    $role = $_SESSION['role'] ?? '';
-    if (in_array($role, ['super_admin', 'admin'], true)) {
-        return true;
-    }
-
-    return (new Auth())->hasPermission('manage_users');
+    return admin_can_manage_users();
 }
 
 function user_api_is_super_admin(): bool

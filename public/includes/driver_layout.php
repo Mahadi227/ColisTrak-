@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/app/Core/Auth.php';
 require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/security_helpers.php';
 
 function driver_locale(): string
 {
@@ -858,6 +859,7 @@ function driver_render_head(string $title, array $ctx): void
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <?php colistrak_csrf_meta(); ?>
     <title><?= htmlspecialchars($title) ?> — <?= htmlspecialchars(driver_t('app_name', $locale)) ?></title>
     <meta name="theme-color" content="#4f46e5">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1066,6 +1068,7 @@ function driver_render_scripts(array $ctx, array $extra = []): void
     ], $extra);
 
     echo '<script>window.APP_CONFIG = ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . ';</script>' . "\n";
+    colistrak_csrf_script($assets);
     echo '<script src="' . htmlspecialchars($assets) . 'js/driver-scan-core.js" defer></script>' . "\n";
     echo '<script src="' . htmlspecialchars($assets) . 'js/driver.js" defer></script>' . "\n";
     echo '<script src="' . htmlspecialchars($assets) . 'js/driver-hardware-scanner.js" defer></script>' . "\n";

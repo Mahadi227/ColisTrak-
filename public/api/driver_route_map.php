@@ -14,17 +14,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+$API_SECURITY = ['auth' => true, 'portal' => 'driver', 'rate_limit' => 'api', 'csrf' => true];
+require_once __DIR__ . '/_api_bootstrap.php';
+
 function driver_map_json(int $status, array $data): void
 {
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
-}
-
-Auth::requireLogin();
-$role = $_SESSION['role_slug'] ?? $_SESSION['role'] ?? '';
-if (!DriverPortalService::isDriverRole($role)) {
-    driver_map_json(403, ['success' => false, 'error' => 'Forbidden']);
 }
 
 $driverId = (int) ($_SESSION['user_id'] ?? 0);
